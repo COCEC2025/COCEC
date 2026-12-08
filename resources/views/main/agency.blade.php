@@ -428,18 +428,21 @@
         });
 
         const map = L.map('agency-map').setView([6.30, 1.0], 9);
-        L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
-            attribution: '© OpenStreetMap contributors © CARTO'
-        }).addTo(map);
+        @php($cartoKey = config('services.carto.api_key'))
+        @if ($cartoKey)
+            L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png?key={{ $cartoKey }}', {
+                attribution: '© OpenStreetMap contributors © CARTO'
+            }).addTo(map);
+        @else
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+            }).addTo(map);
+        @endif
         const markersLayer = new L.LayerGroup().addTo(map);
         const agencyListContainer = document.getElementById('agency-list');
         const searchInput = document.getElementById('agency-search-input');
         const agencyCountSpan = document.getElementById('agency-count');
 
-        console.log('Éléments DOM trouvés:');
-        console.log('agencyListContainer:', agencyListContainer);
-        console.log('searchInput:', searchInput);
-        console.log('agencyCountSpan:', agencyCountSpan);
         const customIcon = L.icon({
             iconUrl: `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="36" height="36"><path fill="%23EC281C" d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/><path fill="none" d="M0 0h24v24H0z"/></svg>`,
             iconSize: [36, 36],
@@ -494,15 +497,11 @@
         }
 
         function renderListAndMarkers(filteredAgencies) {
-            console.log('renderListAndMarkers appelée avec:', filteredAgencies);
-            console.log('Nombre d\'agences à afficher:', filteredAgencies.length);
-
             agencyListContainer.innerHTML = '';
             markersLayer.clearLayers();
             agencyCountSpan.textContent = `${filteredAgencies.length} agence(s) trouvée(s)`;
 
             if (filteredAgencies.length === 0) {
-                console.log('Aucune agence à afficher');
                 agencyListContainer.innerHTML = `<div class="no-results-message"><i class="fas fa-store-slash"></i><p>Aucune agence ne correspond à votre recherche.</p></div>`;
                 return;
             }
@@ -588,22 +587,6 @@
 
         searchInput.addEventListener('input', filterAgencies);
 
-        // Debug: vérifier les agences reçues
-        console.log('=== DEBUG AGENCES ===');
-        console.log('Agences reçues:', agencies);
-        console.log('Nombre d\'agences:', agencies ? agencies.length : 'undefined');
-        console.log('Type d\'agences:', typeof agencies);
-        console.log('Est un tableau:', Array.isArray(agencies));
-
-        // S'assurer que agencies est un tableau
-        if (!agencies || !Array.isArray(agencies)) {
-            console.error('Erreur: agencies n\'est pas un tableau valide');
-            agencies = [];
-        }
-
-        console.log('Agences après vérification:', agencies);
-        console.log('=== FIN DEBUG ===');
-
         // Si pas de coordonnées dans l'URL, essayer la géolocalisation
         if ('geolocation' in navigator && !window.location.search.includes('lat=')) {
             agencyListContainer.innerHTML = `
@@ -622,7 +605,6 @@
                     window.location.href = currentUrl.toString();
                 },
                 function(error) {
-                    console.log('Géolocalisation non disponible:', error.message);
                     renderListAndMarkers(agencies); // Re-rendre avec la liste par défaut si refus/erreur
                 }, {
                     enableHighAccuracy: true,
