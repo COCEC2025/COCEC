@@ -163,12 +163,6 @@ class ViewsController extends Controller
             $agencies = AgencyLocation::all()->values();
         }
 
-        // Debug: vérifier que les agences sont bien passées
-        \Illuminate\Support\Facades\Log::info('Agences passées à la vue:', [
-            'count' => $agencies->count(),
-            'agencies' => $agencies->toArray()
-        ]);
-        
         // S'assurer que les agences sont bien une collection
         if (!$agencies) {
             $agencies = collect([]);
